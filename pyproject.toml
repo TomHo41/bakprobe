@@ -47,9 +47,9 @@ dev = [
 bakprobe = "bakprobe.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/your-org/bakprobe"
-Issues = "https://github.com/your-org/bakprobe/issues"
-Changelog = "https://github.com/your-org/bakprobe/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/TomHo41/dbok"
+Issues = "https://github.com/TomHo41/dbok/issues"
+Changelog = "https://github.com/TomHo41/dbok/blob/main/CHANGELOG.md"
 
 [tool.hatch.version]
 path = "src/bakprobe/__init__.py"

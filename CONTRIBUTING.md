@@ -6,8 +6,8 @@ scanner, and pull requests are all welcome.
 ## Development setup
 
 ```bash
-git clone https://github.com/your-org/bakprobe
-cd bakprobe
+git clone https://github.com/TomHo41/dbok
+cd dbok
 python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
