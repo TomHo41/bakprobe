@@ -87,6 +87,8 @@ ignore = [
     "S603",   # subprocess calls are deliberate and never use a shell
     "S607",   # client binaries (mysql, docker) are resolved from PATH on purpose
     "S608",   # SQL is built only from quoted identifiers of our own temp database
+    "S101",   # asserts are used only for type narrowing of internal invariants
+    "PLC0415", # optional dependencies (zstandard) and the restore module load lazily
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -99,7 +101,7 @@ warn_unreachable = true
 files = ["src/bakprobe", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["zstandard", "zstandard.*"]
+module = ["zstandard", "zstandard.*", "tomli"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

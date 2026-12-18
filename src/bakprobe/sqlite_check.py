@@ -59,9 +59,11 @@ def _snapshot(path: Path, compression: Compression, dest: Path, mode: SnapshotMo
         return f"decompressed {compression}"
     if mode in ("auto", "backup-api"):
         try:
-            with contextlib.closing(sqlite3.connect(_ro_uri(path), uri=True)) as src:
-                with contextlib.closing(sqlite3.connect(dest)) as dst:
-                    src.backup(dst)
+            with (
+                contextlib.closing(sqlite3.connect(_ro_uri(path), uri=True)) as src,
+                contextlib.closing(sqlite3.connect(dest)) as dst,
+            ):
+                src.backup(dst)
             return "sqlite3 online backup API"
         except sqlite3.Error as exc:
             if mode == "backup-api":
@@ -258,4 +260,3 @@ def _tables(
         )
     check_expected_tables(report, tables, opts.expect_tables)
     return tables
-

@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 class Status(str, enum.Enum):
-    PASS = "pass"
+    PASS = "pass"  # noqa: S105
     WARN = "warn"
     FAIL = "fail"
     SKIP = "skip"
@@ -54,9 +54,7 @@ class Report:
     duration_s: float | None = None
     _started: float = field(default_factory=time.monotonic, repr=False)
 
-    def add(
-        self, name: str, status: Status, message: str = "", **details: Any
-    ) -> Check:
+    def add(self, name: str, status: Status, message: str = "", **details: Any) -> Check:
         check = Check(name=name, status=status, message=message, details=details)
         self.checks.append(check)
         return check
@@ -157,10 +155,7 @@ def summary_line(report: Report) -> str:
     m = report.manifest
     if m is not None:
         rows = m.total_rows
-        bits.append(
-            f"{len(m.tables)} tables"
-            + (f", {rows:,} rows" if rows is not None else "")
-        )
+        bits.append(f"{len(m.tables)} tables" + (f", {rows:,} rows" if rows is not None else ""))
     if report.duration_s is not None:
         bits.append(f"{report.duration_s:.2f}s")
     return redact("  ".join(bits))
