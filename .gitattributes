@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+*.gz binary
+*.zst binary
+*.db binary
+*.sqlite binary

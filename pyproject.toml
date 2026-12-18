@@ -1,0 +1,108 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bakprobe"
+dynamic = ["version"]
+description = "Verify SQLite and MySQL/MariaDB backups by actually loading them: integrity checks, row counts, schema regression, freshness."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "bakprobe contributors" }]
+keywords = ["backup", "sqlite", "mysql", "mariadb", "mysqldump", "verification", "cron", "monitoring"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+    "Topic :: System :: Archiving :: Backup",
+    "Topic :: System :: Monitoring",
+    "Typing :: Typed",
+]
+dependencies = [
+    "tomli>=1.1; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+zstd = ["zstandard>=0.21"]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "zstandard>=0.21",
+]
+
+[project.scripts]
+bakprobe = "bakprobe.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/your-org/bakprobe"
+Issues = "https://github.com/your-org/bakprobe/issues"
+Changelog = "https://github.com/your-org/bakprobe/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/bakprobe/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bakprobe"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/bakprobe",
+    "tests",
+    "examples",
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "mysql: needs a real MySQL/MariaDB server (set BAKPROBE_TEST_MYSQL_URL)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "S", "PL", "C4", "PT", "RET"]
+ignore = [
+    "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR2004",
+    "S603",   # subprocess calls are deliberate and never use a shell
+    "S607",   # client binaries (mysql, docker) are resolved from PATH on purpose
+    "S608",   # SQL is built only from quoted identifiers of our own temp database
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "PLC0415", "S310"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unreachable = true
+files = ["src/bakprobe", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["zstandard", "zstandard.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
