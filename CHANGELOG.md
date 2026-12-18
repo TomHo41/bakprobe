@@ -28,5 +28,5 @@ All notable changes to this project are documented here. The format follows
 - `--json` output, `--save-manifest`, `.sha256` sidecar support, and exit codes 0, 1 and 2.
 - Credential redaction across output, logs, JSON reports, manifests and webhook payloads.
 
-[Unreleased]: https://github.com/TomHo41/dbok/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/TomHo41/dbok/releases/tag/v0.1.0
+[Unreleased]: https://github.com/TomHo41/bakprobe/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/TomHo41/bakprobe/releases/tag/v0.1.0
