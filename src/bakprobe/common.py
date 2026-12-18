@@ -44,7 +44,7 @@ def check_source(
     mtime = datetime.fromtimestamp(stat.st_mtime, tz=timezone.utc)
     report.ok_(
         "exists",
-        f"{human_bytes(stat.st_size)}, sha256 {digest[:12]}…",
+        f"{human_bytes(stat.st_size)}, sha256 {digest[:12]}...",
         size_bytes=stat.st_size,
         sha256=digest,
     )
@@ -120,9 +120,7 @@ def check_freshness(
         report.ok_("freshness", f"{age_h:.1f}h old (max {max_age_hours:g}h)", **details)
 
 
-def check_expected_tables(
-    report: Report, tables: Collection[str], expected: Sequence[str]
-) -> None:
+def check_expected_tables(report: Report, tables: Collection[str], expected: Sequence[str]) -> None:
     if not expected:
         return
     missing = [t for t in expected if t not in tables]

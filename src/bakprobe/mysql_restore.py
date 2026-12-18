@@ -303,6 +303,8 @@ class LocalClientTarget(MySQLTarget):
 class DockerTarget(MySQLTarget):
     """A throwaway server container, removed on :meth:`close`."""
 
+    CLIENT_CNF = "/tmp/bakprobe-client.cnf"  # noqa: S108 - inside the throwaway container
+
     def __init__(
         self,
         image: str,
@@ -343,6 +345,16 @@ class DockerTarget(MySQLTarget):
             timeout=600,
         )
         self._started = True
+        # The client config is written inside the container from its own
+        # environment, so the password never appears on any command line.
+        self._docker(
+            "exec",
+            self.name,
+            "sh",
+            "-c",
+            "umask 077; printf '[client]\\nuser=root\\npassword=%s\\n' "
+            f'"$MYSQL_ROOT_PASSWORD" > {self.CLIENT_CNF}',
+        )
         self._wait_ready()
         probe = self._docker(
             "exec", self.name, "sh", "-c", "command -v mariadb || command -v mysql", check=False
@@ -400,11 +412,9 @@ class DockerTarget(MySQLTarget):
             self.docker,
             "exec",
             "-i",
-            "-e",
-            f"MYSQL_PWD={self.password}",
             self.name,
             self.client,
-            "-uroot",
+            f"--defaults-extra-file={self.CLIENT_CNF}",
             "--batch",
             "--skip-column-names",
             "--default-character-set=utf8mb4",
@@ -498,7 +508,7 @@ def restore_and_inspect(
     config: RestoreConfig,
     report: Report,
     *,
-    target_factory: TargetFactory = open_target,
+    target_factory: TargetFactory | None = None,
 ) -> RestoreResult | None:
     """Restore ``path`` into a throwaway database, record checks on ``report``.
 
@@ -516,7 +526,7 @@ def restore_and_inspect(
     started = time.monotonic()
     with temp_workdir("bakprobe-mysql-") as work:
         try:
-            target = target_factory(config, work)
+            target = (target_factory or open_target)(config, work)
         except (RestoreError, UsageError) as exc:
             report.fail("restore_target", redact(str(exc)))
             return None

@@ -28,7 +28,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Literal
 
 from bakprobe.errors import ConfigError
@@ -193,7 +193,11 @@ def parse_config(data: dict[str, Any], base_dir: Path | None = None) -> VerifyDi
             raise ConfigError(f"{where}: duplicate backup name")
         seen.add(name)
         pattern = merged["pattern"]
-        if os.path.isabs(pattern) or ".." in Path(pattern).parts:
+        if (
+            pattern.startswith(("/", "\\"))
+            or PureWindowsPath(pattern).drive
+            or ".." in PureWindowsPath(pattern).parts
+        ):
             raise ConfigError(f"{where}: pattern must be relative to the verified directory")
         btype = merged.get("type") or infer_type(pattern)
         if btype not in ("sqlite", "sql"):

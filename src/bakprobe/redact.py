@@ -107,9 +107,7 @@ def redact_url(url: str) -> str:
     query = parts.query
     if query:
         pairs = urllib.parse.parse_qsl(query, keep_blank_values=True)
-        query = "&".join(
-            f"{k}={MASK if _KEY_VALUE_RE.match(f'{k}=x') else v}" for k, v in pairs
-        )
+        query = "&".join(f"{k}={MASK if _KEY_VALUE_RE.match(f'{k}=x') else v}" for k, v in pairs)
     return urllib.parse.urlunsplit((parts.scheme, netloc, parts.path, query, parts.fragment))
 
 

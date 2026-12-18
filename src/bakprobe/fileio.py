@@ -99,7 +99,9 @@ def _iter_raw(path: Path) -> Iterator[bytes]:
 def _iter_gzip(path: Path) -> Iterator[bytes]:
     try:
         with gzip.open(path, "rb") as fh:
-            while chunk := fh.read(CHUNK_SIZE):
+            # read1() hands over what has been decoded so far, so the data before
+            # a truncation point still reaches the scanner for diagnostics.
+            while chunk := fh.read1(CHUNK_SIZE):
                 yield chunk
     except EOFError as exc:
         raise DecompressionError(
@@ -155,16 +157,22 @@ def iter_chunks(path: Path, compression: Compression | None = None) -> Iterator[
 def iter_lines(chunks: Iterable[bytes]) -> Iterator[bytes]:
     """Split a chunk stream into lines, keeping line endings."""
     pending = b""
-    for chunk in chunks:
-        data = pending + chunk if pending else chunk
-        start = 0
-        while True:
-            nl = data.find(b"\n", start)
-            if nl < 0:
-                break
-            yield data[start : nl + 1]
-            start = nl + 1
-        pending = data[start:]
+    try:
+        for chunk in chunks:
+            data = pending + chunk if pending else chunk
+            start = 0
+            while True:
+                nl = data.find(b"\n", start)
+                if nl < 0:
+                    break
+                yield data[start : nl + 1]
+                start = nl + 1
+            pending = data[start:]
+    except DecompressionError:
+        # Hand over the partial line before the cut so it can be diagnosed.
+        if pending:
+            yield pending
+        raise
     if pending:
         yield pending
 

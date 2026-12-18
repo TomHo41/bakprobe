@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: py${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - { os: macos-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.10" }
+          - { os: windows-latest, python: "3.13" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]"
+      - name: ruff
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: mypy
+        run: mypy
+      - name: pytest
+        run: pytest --cov=bakprobe --cov-report=term-missing
+
+  mysql-integration:
+    name: restore against ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["mysql:8.0", "mysql:8.4"]
+    services:
+      mysql:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - name: Ensure a mysql client is installed
+        run: command -v mysql || (sudo apt-get update && sudo apt-get install -y mysql-client)
+      - name: Integration tests (--mysql-url)
+        env:
+          BAKPROBE_TEST_MYSQL_URL: mysql://root:root@127.0.0.1:3306/
+        run: pytest -m mysql -v
+      - name: End-to-end restore via the CLI (--mysql-url from env)
+        env:
+          BAKPROBE_MYSQL_URL: mysql://root:root@127.0.0.1:3306/
+        run: |
+          bakprobe sql tests/fixtures/shop_mysqldump.sql --restore --expect-table orders
+          # No temporary databases may be left behind.
+          left=$(mysql -h127.0.0.1 -uroot -proot -N -e "SHOW DATABASES LIKE 'bakprobe\_tmp\_%'")
+          test -z "$left"
+      - name: End-to-end restore via a throwaway container (--docker)
+        run: |
+          gzip -k tests/fixtures/shop_mysqldump.sql
+          bakprobe sql tests/fixtures/shop_mysqldump.sql.gz --docker ${{ matrix.image }} --json > report.json
+          python -c "import json,sys; r=json.load(open('report.json')); print(r['status']); sys.exit(0 if r['ok'] else 1)"
+          test -z "$(docker ps -aq --filter label=bakprobe=1)"
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check --strict dist/*
+      - name: Install the wheel and smoke-test the CLI
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install dist/*.whl
+          /tmp/smoke/bin/bakprobe --version
+          /tmp/smoke/bin/bakprobe sql tests/fixtures/shop_mysqldump.sql -q

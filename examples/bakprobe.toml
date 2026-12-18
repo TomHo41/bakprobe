@@ -1,0 +1,47 @@
+# bakprobe verify-dir configuration.
+# Run:  bakprobe verify-dir /backups --config bakprobe.toml
+
+# Where rolling baseline manifests live (one <name>.json per backup).
+# Relative paths are resolved against this file's directory.
+manifest_dir = "/var/lib/bakprobe"
+
+# Webhook for alerts. Prefer the environment variable: webhook URLs are secrets.
+webhook_url_env = "BAKPROBE_WEBHOOK_URL"
+notify = "failure"            # failure | always | never
+
+# Keep a passing baseline up to date automatically (default true).
+update_baselines = true
+
+[defaults]
+max_age_hours = 26            # nightly backups, with two hours of slack
+max_drop_pct = 20             # fail if any table loses more than 20% of rows
+min_baseline_rows = 100       # ...but ignore tables that had fewer than 100 rows
+min_size_bytes = 1024
+
+[[backup]]
+name = "app"
+pattern = "app-*.db.gz"       # newest match is verified
+expect_tables = ["users", "orders", "invoices"]
+allow_fk_violations = false
+
+[[backup]]
+name = "analytics"
+pattern = "analytics/*.sqlite3"
+type = "sqlite"
+quick = true                  # big file: PRAGMA quick_check is enough
+select = "all"                # verify every retained copy, freshness on the newest
+
+[[backup]]
+name = "shop"
+pattern = "mysql/shop-*.sql.gz"
+restore = "docker"            # none | docker | mysql
+docker_image = "mysql:8.4"
+expect_tables = ["customers", "orders"]
+ignore_tables = ["sessions", "cache_*"]
+
+[[backup]]
+name = "legacy"
+pattern = "mysql/legacy-*.sql.zst"
+restore = "mysql"
+mysql_url_env = "LEGACY_VERIFY_MYSQL_URL"   # e.g. mysql://bakprobe:***@verify-db:3306/
+require_footer = false        # produced by a tool that does not write '-- Dump completed'

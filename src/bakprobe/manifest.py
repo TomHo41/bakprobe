@@ -174,7 +174,7 @@ class Manifest:
             "tables": {name: self.tables[name].to_dict() for name in sorted(self.tables)},
             "extra": self.extra,
         }
-        body = redact_obj(body)
+        body = dict(redact_obj(body))
         body["manifest_sha256"] = _self_hash(body)
         return body
 
